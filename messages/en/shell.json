@@ -4,5 +4,7 @@
   "mainNavigation": "Main navigation",
   "demo": "Demo",
   "demoNotice": "You’re exploring a fictional listener. Changes reset when you leave.",
-  "useMySpotify": "Connect my library"
+  "useMySpotify": "Connect my library",
+  "syncFailedTitle": "Your latest plays are missing",
+  "syncFailedBody": "The last sync failed, so your stats may be out of date. Only the 50 most recent plays can be synced; older ones need a history import."
 }
