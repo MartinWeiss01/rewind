@@ -4,6 +4,7 @@ import type { Db } from "@/data/supabase/client";
 import { type Interval, listeningRulesSchema, type Play, PlaySource } from "@/domain/listening";
 import type { Cover, Track } from "@/domain/music";
 import type { PlaylistDetail, PlaylistItem, PlaylistSummary } from "@/domain/playlists";
+import { createKnownPlayFilter } from "@/features/import/known-plays";
 import { parseStreamingHistory, playKey } from "@/features/import/streaming-history";
 import type { UserRow } from "@/server/auth/session";
 import {
@@ -93,13 +94,15 @@ export function createSpotifyDataSource({ db, user, accessToken }: Context): Mus
     options?: Parameters<typeof spotifyRequest>[3],
   ) => spotifyRequest(await accessToken(), path, schema, options);
 
-  const playsBetween = async (interval: Interval): Promise<Play[]> => {
+  const playsBetween = async (interval: Interval, source?: PlaySource): Promise<Play[]> => {
     const plays: Play[] = [];
     for (let from = 0; ; from += pageSize) {
-      const { data, error } = await db
+      let request = db
         .from("rewind_plays")
         .select("track_id, played_at, ms_played, source")
-        .eq("user_id", userId)
+        .eq("user_id", userId);
+      if (source) request = request.eq("source", source);
+      const { data, error } = await request
         .gte("played_at", interval.start.toISOString())
         .lt("played_at", interval.end.toISOString())
         .order("played_at", { ascending: true })
@@ -310,18 +313,10 @@ export function createSpotifyDataSource({ db, user, accessToken }: Context): Mus
       return user.last_sync_at ? new Date(user.last_sync_at) : null;
     },
     async importHistory(files): Promise<ImportSummary> {
-      // Synced plays are authoritative; imports only fill in history before the first one.
-      const { data: firstSynced } = await db
-        .from("rewind_plays")
-        .select("played_at")
-        .eq("user_id", userId)
-        .eq("source", PlaySource.Synced)
-        .order("played_at", { ascending: true })
-        .limit(1)
-        .maybeSingle();
-      const cutoff = firstSynced
-        ? new Date(firstSynced.played_at).getTime()
-        : Number.POSITIVE_INFINITY;
+      // Synced plays stay; imports add every listen they missed, before, between and after.
+      const isSynced = createKnownPlayFilter(
+        await playsBetween({ start: new Date(0), end: new Date() }, PlaySource.Synced),
+      );
 
       const summary: ImportSummary = {
         files: files.length,
@@ -337,7 +332,7 @@ export function createSpotifyDataSource({ db, user, accessToken }: Context): Mus
         const seen = new Set<string>();
         const entries = parsed.entries.filter((entry) => {
           const key = playKey(entry);
-          if (entry.playedAt.getTime() >= cutoff || seen.has(key)) {
+          if (seen.has(key) || isSynced(entry)) {
             summary.duplicates++;
             return false;
           }

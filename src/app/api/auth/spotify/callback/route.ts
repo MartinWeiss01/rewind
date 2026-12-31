@@ -81,7 +81,7 @@ export async function GET(request: NextRequest) {
       maxAge: sessionMaxAgeSeconds,
     });
     try {
-      await syncRecentlyPlayed(db, user, tokens.access_token);
+      await syncRecentlyPlayed(db, user, async () => tokens.access_token);
     } catch (syncError) {
       console.error("First sync failed", syncError);
     }

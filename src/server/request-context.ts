@@ -33,6 +33,7 @@ export type RequestContext = {
 export type SpotifyAccount = {
   /** When Spotify asks the user to sign in again (six months after authorizing). */
   loginValidUntil: Date | null;
+  /** A `SyncError` when the last sync did not finish. */
   syncError: string | null;
   syncNow(): Promise<{ added: number }>;
   /** Deletes the user and everything stored about them, then ends the session. */
@@ -80,7 +81,7 @@ export const getRequestContext = cache(async (): Promise<RequestContext> => {
         // Keep history fresh without delaying the page.
         after(async () => {
           try {
-            await syncRecentlyPlayed(db, user, await accessToken());
+            await syncRecentlyPlayed(db, user, accessToken);
           } catch (error) {
             console.error("Background sync failed", error);
           }
@@ -96,7 +97,7 @@ export const getRequestContext = cache(async (): Promise<RequestContext> => {
           ? new Date(new Date(tokenRow.authorized_at).getTime() + sixMonthsMs)
           : null,
         syncError: user.sync_error,
-        syncNow: async () => syncRecentlyPlayed(db, user, await accessToken()),
+        syncNow: () => syncRecentlyPlayed(db, user, accessToken),
         disconnect: async () => {
           // Tokens, sessions, plays, imports, snapshots and generations cascade.
           const { error } = await db.from("rewind_users").delete().eq("id", user.id);

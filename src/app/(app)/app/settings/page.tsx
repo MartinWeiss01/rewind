@@ -10,6 +10,7 @@ import { ThemeSwitch } from "@/components/preferences/theme-switch";
 import { Cover } from "@/components/ui/cover";
 import { alert, buttonClass, card, heading } from "@/components/ui/styles";
 import { DataMode } from "@/data/music-data-source";
+import { SyncError } from "@/data/spotify/sync-error";
 import { deleteAllData, disconnectSpotify, endDemo, resetDemo } from "@/features/settings/actions";
 import { ConfirmAction } from "@/features/settings/components/confirm-action";
 import { DeleteImportButton } from "@/features/settings/components/delete-import-button";
@@ -158,7 +159,7 @@ export default async function SettingsPage() {
           <p className="m-0 text-muted text-sm">{t("syncDemo")}</p>
         ) : (
           <>
-            {account?.syncError === "reauthorize" ? (
+            {account?.syncError === SyncError.Reauthorize ? (
               <div role="alert" className={`${alert.base} ${alert.tone.danger}`}>
                 <div className="flex flex-col gap-1">
                   <b>{t("syncStopped")}</b>

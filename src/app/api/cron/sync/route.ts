@@ -32,11 +32,11 @@ export async function GET(request: NextRequest) {
   const results = { synced: 0, added: 0, enriched: 0, reauthorize: 0, failed: 0 };
   for (const user of users ?? []) {
     try {
-      const token = await accessTokenFor(db, config, user.id);
-      const { added } = await syncRecentlyPlayed(db, user, token);
+      const accessToken = () => accessTokenFor(db, config, user.id);
+      const { added } = await syncRecentlyPlayed(db, user, accessToken);
       results.synced++;
       results.added += added;
-      results.enriched += await enrichImportedTracks(db, token, 20);
+      results.enriched += await enrichImportedTracks(db, await accessToken(), 20);
     } catch (error) {
       if (error instanceof ReauthorizationRequiredError) results.reauthorize++;
       else {

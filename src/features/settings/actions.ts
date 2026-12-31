@@ -36,7 +36,10 @@ export async function syncNow(): Promise<ActionResult> {
     const { added } = await account.syncNow();
     revalidatePath("/app", "layout");
     return { ok: true, message: String(added) };
-  } catch {
+  } catch (error) {
+    console.error("Sync failed", error);
+    // Shows the recorded failure.
+    revalidatePath("/app", "layout");
     return { ok: false, error: "failed" };
   }
 }

@@ -4,5 +4,7 @@
   "mainNavigation": "Hlavní navigace",
   "demo": "Demo",
   "demoNotice": "Prohlížíš si smyšleného posluchače. Změny se po odchodu zahodí.",
-  "useMySpotify": "Připojit moji knihovnu"
+  "useMySpotify": "Připojit moji knihovnu",
+  "syncFailedTitle": "Chybí tvoje poslední přehrání",
+  "syncFailedBody": "Poslední synchronizace se nepovedla, takže statistiky můžou být neaktuální. Synchronizovat jde jen posledních 50 přehrání, starší doplní import historie."
 }

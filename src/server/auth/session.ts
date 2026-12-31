@@ -1,4 +1,5 @@
 import { InvalidGrantError, refreshAccessToken, type TokenResponse } from "@/data/spotify/oauth";
+import { SyncError } from "@/data/spotify/sync-error";
 import type { Db } from "@/data/supabase/client";
 import { decrypt, encrypt, encryptionKeyFrom, randomToken, sha256 } from "@/server/crypto";
 import type { SpotifyConfig } from "@/server/env";
@@ -146,7 +147,7 @@ export async function accessTokenFor(
       await db.from("rewind_sessions").delete().eq("user_id", userId);
       await db
         .from("rewind_users")
-        .update({ sync_error: "reauthorize", updated_at: new Date().toISOString() })
+        .update({ sync_error: SyncError.Reauthorize, updated_at: new Date().toISOString() })
         .eq("id", userId);
       throw new ReauthorizationRequiredError();
     }
